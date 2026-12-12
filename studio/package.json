@@ -10,6 +10,7 @@
     "seed": "node scripts/seed-from-site.js"
   },
   "dependencies": {
+    "@sanity/icons": "^5.4.1",
     "@sanity/vision": "^6.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

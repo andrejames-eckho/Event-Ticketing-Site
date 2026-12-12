@@ -1,5 +1,6 @@
 // The festival brand that runs every year, e.g. "Chrome: Dinagyang" (docs/11 Event).
 import { defineField, defineType } from 'sanity';
+import { agencyOnly, LOCKED_NOTE } from '../../access.js';
 
 export const event = defineType({
   name: 'event',
@@ -17,7 +18,8 @@ export const event = defineType({
       title: 'Current edition',
       type: 'reference',
       to: [{ type: 'edition' }],
-      description: 'The edition the site shows for this event.',
+      description: `The edition the site shows for this event. Switching it changes the whole site. ${LOCKED_NOTE}`,
+      readOnly: agencyOnly,
       options: { filter: ({ document }) => ({ filter: 'event._ref == $id', params: { id: document._id.replace(/^drafts\./, '') } }) },
     }),
   ],

@@ -6,6 +6,7 @@ import { pastVideosField } from '../objects/pastVideo.js';
 import { lineupRevealAtField } from '../objects/lineupReveal.js';
 import { ticketTiersField } from '../objects/ticketTier.js';
 import { lineupField } from '../objects/performance.js';
+import { agencyOnly, LOCKED_NOTE } from '../../access.js';
 
 const lines = (name, title, group, description) =>
   defineField({ name, title, type: 'array', group, description, of: [defineArrayMember({ type: 'string' })] });
@@ -26,8 +27,8 @@ export const edition = defineType({
   fields: [
     // ── Basics ──
     defineField({ name: 'title', title: 'Title', type: 'string', group: 'basics', description: 'e.g. “Chrome: Dinagyang 2027”', validation: (r) => r.required() }),
-    defineField({ name: 'slug', title: 'Slug', type: 'slug', group: 'basics', options: { source: 'title' }, validation: (r) => r.required() }),
-    defineField({ name: 'event', title: 'Event', type: 'reference', to: [{ type: 'event' }], group: 'basics', validation: (r) => r.required() }),
+    defineField({ name: 'slug', title: 'Slug', type: 'slug', group: 'basics', options: { source: 'title' }, readOnly: agencyOnly, validation: (r) => r.required() }),
+    defineField({ name: 'event', title: 'Event', type: 'reference', to: [{ type: 'event' }], group: 'basics', readOnly: agencyOnly, validation: (r) => r.required() }),
     defineField({ name: 'year', title: 'Year', type: 'number', group: 'basics', validation: (r) => r.required().integer().min(2020).max(2100) }),
     defineField({
       name: 'saleState',
@@ -82,8 +83,9 @@ export const edition = defineType({
       title: 'Ticketing platform event',
       type: 'object',
       group: 'tickets',
-      description: 'From the ticketing platform. Eckho sets these up.',
+      description: `From the ticketing platform. ${LOCKED_NOTE}`,
       options: { collapsible: true, collapsed: false },
+      readOnly: agencyOnly,
       fields: [
         defineField({ name: 'eventId', title: 'Event ID', type: 'string' }),
         defineField({ name: 'eventUrl', title: 'Event page URL', type: 'url', validation: (r) => r.uri({ scheme: ['https'] }) }),

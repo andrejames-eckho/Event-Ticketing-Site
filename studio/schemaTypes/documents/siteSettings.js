@@ -1,5 +1,6 @@
 // Singleton (docs/11 SiteSettings). One document, fixed id "siteSettings" (see structure.js).
 import { defineArrayMember, defineField, defineType } from 'sanity';
+import { agencyOnly, LOCKED_NOTE } from '../../access.js';
 
 const id = (name, title, pattern, example) =>
   defineField({
@@ -25,7 +26,8 @@ export const siteSettings = defineType({
       type: 'reference',
       to: [{ type: 'event' }],
       group: 'general',
-      description: 'The site shows this event’s current edition.',
+      description: `The site shows this event’s current edition. ${LOCKED_NOTE}`,
+      readOnly: agencyOnly,
       validation: (r) => r.required(),
     }),
     defineField({ name: 'supportEmail', title: 'Support email', type: 'string', group: 'general', validation: (r) => r.email() }),
@@ -53,7 +55,8 @@ export const siteSettings = defineType({
       title: 'Tracking IDs',
       type: 'object',
       group: 'tracking',
-      description: 'Eckho sets these up. Changing them stops ad and analytics reporting.',
+      description: `Changing these stops ad and analytics reporting. ${LOCKED_NOTE}`,
+      readOnly: agencyOnly,
       fields: [
         id('gtmId', 'GTM container ID', /^GTM-[A-Z0-9]+$/, 'GTM-ABC1234'),
         id('ga4Id', 'GA4 measurement ID', /^G-[A-Z0-9]+$/, 'G-ABC123XYZ9'),

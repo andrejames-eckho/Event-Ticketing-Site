@@ -5,6 +5,10 @@
 //                   and it becomes read-only here.
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { LADDER_STATES, TIER_GROUPS, TIER_STATUSES } from '../lists.js';
+import { isAgency, LOCKED_NOTE } from '../../access.js';
+
+// Set once, then locked for editors: changing these breaks saved bags, analytics or checkout.
+const lockOnceSet = ({ currentUser, value }) => Boolean(typeof value === 'object' ? value?.current : value) && !isAgency(currentUser);
 
 export const PLATFORM_SYNCED = new Set([]); // e.g. ['pricePhp', 'status', 'maxQty'] once the platform syncs them
 
@@ -48,8 +52,9 @@ export const ticketTier = defineType({
       title: 'Key',
       type: 'slug',
       group: 'card',
-      description: 'Short internal id, e.g. "weekend" or "vip". Used for saved bags and analytics: never change it once tickets are on sale.',
+      description: `Short internal id, e.g. "weekend" or "vip". Used for saved bags and analytics. ${LOCKED_NOTE.replace('Locked', 'Locked once set')}`,
       options: { source: (_doc, { parent }) => parent?.name, maxLength: 24 },
+      readOnly: lockOnceSet,
       validation: (r) => r.required(),
     }),
     defineField({ name: 'name', title: 'Name', type: 'string', group: 'card', validation: (r) => r.required().max(40) }),
@@ -139,7 +144,8 @@ export const ticketTier = defineType({
       title: 'Ticket type ID',
       type: 'string',
       group: 'platform',
-      description: 'The ticket type’s ID on the ticketing platform. Ask Eckho if unsure: a wrong ID sends fans to the wrong ticket.',
+      description: `The ticket type’s ID on the ticketing platform. A wrong ID sends fans to the wrong ticket. ${LOCKED_NOTE.replace('Locked', 'Locked once set')}`,
+      readOnly: lockOnceSet,
       validation: (r) =>
         r.custom((v) => (!v || /^\S+$/.test(v) ? true : 'No spaces in the ID.')).warning(),
     }),

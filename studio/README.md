@@ -20,6 +20,19 @@ npm run dev                          # http://localhost:3333
 
 `--replace` overwrites documents with the same `_id`. Only re-seed before the client starts editing.
 
+## Who sees what
+
+Invite the client's team as **Editor** (Sanity → project → Members). Eckho stays **Administrator**. [access.js](access.js) decides the rest:
+
+| | Editor (client) | Administrator / Developer (Eckho) |
+|---|---|---|
+| Sidebar | This year’s edition, Artists, FAQ (by topic), Announcements, Partners (by tier), Legal pages, All editions, Site settings | Same + Agency setup (Events, Stages) |
+| Locked fields | Edition slug/event, ticketing platform event, Site settings → event + tracking IDs, Event → current edition. Ticket key + ticket type ID lock once filled in | Nothing locked |
+| Vision (GROQ) tool | Hidden | Shown |
+| Global “Create” | No Events/Stages | Everything |
+
+After the project transfer, keep the client’s staff on Editor unless they want to manage setup themselves: Administrators see and can change everything above.
+
 ## Commands
 
 | Command | What |
@@ -35,7 +48,8 @@ npm run dev                          # http://localhost:3333
 | Path | What |
 |------|------|
 | [sanity.config.js](sanity.config.js) | Studio config: plugins, singleton rules |
-| [structure.js](structure.js) | Sidebar order |
+| [structure.js](structure.js) | Sidebar, grouped by the client’s jobs; FAQ/partner sub-lists pre-fill topic/tier on “New” |
+| [access.js](access.js) | Agency vs editor checks used by structure, tools and locked fields |
 | [schemaTypes/lists.js](schemaTypes/lists.js) | Option values shared with the site (sale states, tier statuses, FAQ categories…). Change only together with site code |
 | [schemaTypes/documents/](schemaTypes/documents/) | Site settings (singleton), Event, Edition, Artist, Stage, FAQ, Partner, Announcement, Legal page |
 | [schemaTypes/objects/](schemaTypes/objects/) | Ticket type, set (performance), past video, lineup reveal, SEO |
