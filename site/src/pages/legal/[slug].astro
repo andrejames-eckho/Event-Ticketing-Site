@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Pending from '../../components/Pending.astro';
-import { legalPages } from '../../data/event.js';
+import { legalPages, partner } from '../../data/event.js';
 
 export function getStaticPaths() {
   return legalPages.map((page) => ({ params: { slug: page.slug }, props: { page } }));
@@ -14,7 +14,7 @@ const { page } = Astro.props;
     <h1 class="display">{page.title}</h1>
     <p class="muted">Last updated [date]</p>
     <div class="body">
-      <p>Placeholder. The client’s legal team supplies this text. {page.slug === 'privacy' && 'It must cover the Data Privacy Act of 2012: what we collect on this site (waitlist emails, analytics cookies), why, how long we keep it, and how to ask for deletion. Ticket buyer data is handled by Ticketmelon under its own privacy policy.'}</p>
+      <p>Placeholder. The client’s legal team supplies this text. {page.slug === 'privacy' && `It must cover the Data Privacy Act of 2012: what we collect on this site (waitlist emails, analytics cookies), why, how long we keep it, and how to ask for deletion. Ticket buyer data is handled by ${partner.name} under its own privacy policy.`}</p>
       <h2>Section heading</h2>
       <p>Body copy for this section. Plain language, short paragraphs, one idea each.</p>
       <h2>Section heading</h2>

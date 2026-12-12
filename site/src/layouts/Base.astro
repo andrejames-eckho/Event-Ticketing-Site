@@ -6,19 +6,20 @@ import Bag from '../components/Bag.astro';
 import StickyBar from '../components/StickyBar.astro';
 import ReviewToolbar from '../components/ReviewToolbar.astro';
 import Waitlist from '../components/Waitlist.astro';
-import { event, edition, saleStates, tiers, ticketmelon } from '../data/event.js';
+import { event, edition, saleStates, tiers, ticketing } from '../data/event.js';
 
 const { title, description = event.tagline, waitlist = true } = Astro.props;
 const fullTitle = title ? `${title} · ${event.name}` : `${event.name} · ${edition.dateLabel} · ${edition.venue.name}`;
 
 // Everything the browser scripts need, in one blob.
 const config = {
-  eventUrl: ticketmelon.eventUrl,
-  status: ticketmelon.status,
-  mode: ticketmelon.mode,
+  provider: ticketing.provider,
+  eventUrl: ticketing.eventUrl,
+  status: ticketing.status,
+  mode: ticketing.mode,
   saleState: edition.saleState,
   saleStates,
-  tiers: tiers.map(({ key, name, pricePhp, ticketTypeId, maxQty, status }) => ({ key, name, pricePhp, ticketTypeId, maxQty, status })),
+  tiers: tiers.map(({ key, name, pricePhp, ticketId, maxQty, status }) => ({ key, name, pricePhp, ticketId, maxQty, status })),
 };
 ---
 <!doctype html>

@@ -1,7 +1,7 @@
 ---
 import Logo from './Logo.astro';
 import Pending from './Pending.astro';
-import { nav, socials, legalPages, partners, edition } from '../data/event.js';
+import { nav, socials, legalPages, partners, edition, partner } from '../data/event.js';
 ---
 <footer class="footer">
   <div class="wrap">
@@ -17,7 +17,7 @@ import { nav, socials, legalPages, partners, edition } from '../data/event.js';
         <Logo size="lg" />
         <p class="muted small">{edition.dateLong}<br />{edition.venue.name}, {edition.venue.city}</p>
         <p class="official small">
-          <strong>Official tickets only on this site.</strong> Checkout by our ticketing partner Ticketmelon.
+          <strong>Official tickets only on this site.</strong> Checkout by our ticketing partner {partner.name}.
         </p>
       </div>
       <nav aria-label="Footer">

@@ -1,6 +1,7 @@
 ---
 // Tier card: status chip, price, phase ladder (docs/04 pattern 3), perks, and the buy control.
-// Buy control depends on Ticketmelon mode: stepper → Bag (Mode A) or one button → deep link (Mode B).
+// Buy control depends on ticketing mode: stepper → Bag ('cart') or one button → platform page ('link').
+import { partner } from '../data/event.js';
 const { tier, mode } = Astro.props;
 const php = (n) => `₱${n.toLocaleString('en-PH')}`;
 const chip = {
@@ -42,10 +43,10 @@ const buyable = tier.status === 'on_sale' || tier.status === 'low_stock';
   </ul>
 
   <div class="tier-action">
-    {buyable && mode === 'deep_link' && (
-      <button class="btn btn-block" type="button" data-deep-link={tier.key}>Buy on Ticketmelon</button>
+    {buyable && mode === 'link' && (
+      <button class="btn btn-block" type="button" data-tier-link={tier.key}>Buy on {partner.name}</button>
     )}
-    {buyable && mode !== 'deep_link' && (
+    {buyable && mode !== 'link' && (
       <div class="stepper" role="group" aria-label={`${tier.name} quantity`}>
         <button type="button" data-qty-minus={tier.key} aria-label={`Remove one ${tier.name}`} disabled>−</button>
         <output data-qty={tier.key} aria-live="polite" class="num">0</output>

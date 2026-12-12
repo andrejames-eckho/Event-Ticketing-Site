@@ -2,21 +2,30 @@
 // Status of every value:
 //   CONFIRMED-PH  owner gave a working placeholder (2026-10-21): name, dates, venue
 //   PLACEHOLDER   waiting on client (docs/07 Q1–Q10). Client writes all copy (Q5) and supplies brand assets (Q4).
-//   PENDING-TM    waiting on Ticketmelon (docs/07 T1–T9)
+//   PENDING-TKT   waiting on the ticketing platform (developer meeting brief, Dec 2026; question numbers in [ ])
 import { isLineupRevealed, formatReveal } from '../lib/lineup.js';
+import { getProvider } from '../lib/ticketing/index.js';
 
-// ── Ticketmelon ────────────────────────────────────────────────────────────────
-// status: 'pending' = no event/IDs yet, checkout shows a preview dialog instead of redirecting.
-//         'test'    = pointed at Eckho's own test event (site/README.md), real redirect.
-//         'live'    = client's production event.
-// mode:   'fast_checkout' = Mode A (on-site Bag), 'deep_link' = Mode B (fallback, one button per tier).
-export const ticketmelon = {
-  status: import.meta.env.PUBLIC_TM_STATUS || (import.meta.env.PUBLIC_TM_EVENT_URL ? 'test' : 'pending'),
-  eventUrl: import.meta.env.PUBLIC_TM_EVENT_URL || 'https://www.ticketmelon.com/REPLACE_ORGANIZER/REPLACE_EVENT', // PENDING-TM Q2
-  mode: import.meta.env.PUBLIC_TM_MODE || 'fast_checkout', // PENDING-TM T3
-  availabilityFeed: false, // PENDING-TM T9: live `remain` per ticket type. Until then status is manual (CMS).
-  paymentMethods: ['Visa / Mastercard', 'GCash', 'Maya', 'GrabPay', 'ShopeePay'], // PENDING-TM confirm for client's account
+// ── Ticketing ──────────────────────────────────────────────────────────────────
+// Platform-neutral. The provider adapter (src/lib/ticketing/) owns everything platform-specific.
+// provider: 'tbd' = new platform, not chosen yet (preview only). 'ticketmelon' = old link-based adapter.
+// status:   'pending' = no event/IDs yet, checkout shows a preview dialog instead of redirecting.
+//           'test'    = pointed at a test event, real redirect. 'live' = production event.
+// mode:     'cart' = on-site Bag (brief options 1 + 2), 'link' = one button per tier (option 4).
+const env = import.meta.env;
+const provider = getProvider(env.PUBLIC_TICKETING_PROVIDER || 'tbd');
+
+export const ticketing = {
+  provider: provider.key,
+  status: env.PUBLIC_TICKETING_STATUS || (env.PUBLIC_TICKETING_EVENT_URL ? 'test' : 'pending'),
+  eventUrl: env.PUBLIC_TICKETING_EVENT_URL || provider.placeholderEventUrl, // PENDING-TKT [5.1]
+  mode: env.PUBLIC_TICKETING_MODE || 'cart', // PENDING-TKT [1.1, 1.2]
+  availabilityFeed: false, // PENDING-TKT [2.1]: live stock per ticket type. Until then status is manual (CMS).
+  paymentMethods: ['Visa / Mastercard', 'GCash', 'Maya', 'GrabPay', 'ShopeePay'], // PENDING-TKT [6.1]
 };
+
+// Shown in copy: "Pay on {partner.name}", "Secure payment on {partner.domain}".
+export const partner = { name: provider.name, domain: provider.domain };
 
 // ── Event + edition ────────────────────────────────────────────────────────────
 export const event = {
@@ -49,7 +58,7 @@ export const edition = {
   },
   phaseNote: 'Phase 1 on sale', // PLACEHOLDER Q3
   phaseEnds: '[Phase 1 end date]', // PLACEHOLDER Q3
-  feeDisclosure: 'Prices in PHP, VAT inclusive. Ticketmelon service and payment fees are shown at checkout.', // Q8
+  feeDisclosure: `Prices in PHP, VAT inclusive. ${partner.name} service and payment fees are shown at checkout.`, // Q8, PENDING-TKT [6.2]
   ageLimit: '18+', // PLACEHOLDER
   // Lineup embargo (docs/11). Client sets this in the CMS. Until then: no links to /lineup anywhere, curtain on
   // the homepage, schedule shows "coming soon". Empty = lineup public now. Override: PUBLIC_LINEUP_REVEAL_AT.
@@ -71,10 +80,10 @@ export const saleStates = {
 };
 
 // ── Tickets ───────────────────────────────────────────────────────────────────
-// PLACEHOLDER tiers + prices (Q3). ticketTypeId is the 32-char hex id from the Ticketmelon organizer
-// dashboard (PENDING-TM T3). Override at run time: PUBLIC_TM_TICKET_IDS="weekend=<id>,vip=<id>,...".
+// PLACEHOLDER tiers + prices (Q3). ticketId is the platform's ticket type id (PENDING-TKT [2.3]).
+// Override at run time: PUBLIC_TICKETING_TICKET_IDS="weekend=<id>,vip=<id>,...".
 const idOverrides = Object.fromEntries(
-  (import.meta.env.PUBLIC_TM_TICKET_IDS || '')
+  (env.PUBLIC_TICKETING_TICKET_IDS || '')
     .split(',')
     .filter(Boolean)
     .map((pair) => pair.split('=').map((s) => s.trim())),
@@ -162,7 +171,7 @@ export const tiers = [
     status: 'on_sale',
     maxQty: 6,
   },
-].map((tier) => ({ ...tier, ticketTypeId: idOverrides[tier.key] || `REPLACE_${tier.key.toUpperCase()}` }));
+].map((tier) => ({ ...tier, ticketId: idOverrides[tier.key] || `REPLACE_${tier.key.toUpperCase()}` }));
 
 export const fromPrice = Math.min(...tiers.filter((t) => t.group !== 'addon').map((t) => t.pricePhp));
 
@@ -261,17 +270,17 @@ export const faqCategories = [
 ];
 
 export const faqs = [
-  { cat: 'tickets', top: true, q: 'Where do I buy official tickets?', a: 'Only on this site. Pick your passes here and pay on Ticketmelon, our official ticketing partner. Tickets from anywhere else may be fake.' },
-  { cat: 'tickets', top: true, q: 'How do I pay?', a: 'Card, GCash, Maya, GrabPay or ShopeePay at Ticketmelon checkout. Service and payment fees are shown before you pay.' },
+  { cat: 'tickets', top: true, q: 'Where do I buy official tickets?', a: `Only on this site. Pick your passes here and pay on ${partner.name}, our official ticketing partner. Tickets from anywhere else may be fake.` },
+  { cat: 'tickets', top: true, q: 'How do I pay?', a: `Card, GCash, Maya, GrabPay or ShopeePay at ${partner.name} checkout. Service and payment fees are shown before you pay.` },
   { cat: 'tickets', q: 'Can I buy for my barkada?', a: 'Yes. Up to [X] tickets per order, or grab a Barkada 4-Pack when available. Each person gets their own QR.' },
-  { cat: 'tickets', q: 'Where is my ticket after I pay?', a: 'Ticketmelon emails your e-ticket and it shows in your Ticketmelon account and app.' },
+  { cat: 'tickets', q: 'Where is my ticket after I pay?', a: `${partner.name} emails your e-ticket. [Delivery details from the platform.]` },
   { cat: 'entry', top: true, q: 'What is the age limit?', a: '[18+]. Bring a valid government ID. No ID, no entry.' },
   { cat: 'entry', top: true, q: 'What time do gates open?', a: 'Gates open at [3:00 PM] both days. Last entry [time].' },
   { cat: 'entry', q: 'Is there re-entry?', a: '[Yes, until X PM] with your wristband and QR.' },
   { cat: 'venue', top: true, q: 'What can I bring?', a: 'See the full list on the Info page. Short version: ID, clear bag, empty bottle, phone. No outside food or drinks.' },
   { cat: 'venue', q: 'Is there food and water inside?', a: 'Yes. Night Market food stalls and free water refill stations.' },
-  { cat: 'refunds', top: true, q: 'Can I get a refund?', a: 'Tickets are [non-refundable] except if the event is cancelled. Refunds go through Ticketmelon.' },
-  { cat: 'refunds', q: 'Can I transfer my ticket?', a: '[Name changes are possible up to X days before] via your Ticketmelon account.' },
+  { cat: 'refunds', top: true, q: 'Can I get a refund?', a: `Tickets are [non-refundable] except if the event is cancelled. Refunds go through ${partner.name}.` },
+  { cat: 'refunds', q: 'Can I transfer my ticket?', a: `[Name changes are possible up to X days before] via ${partner.name}.` },
   { cat: 'access', q: 'Is the venue wheelchair accessible?', a: '[Accessible entrance, viewing platform and toilets]. Email [contact] to arrange a companion ticket.' },
 ];
 

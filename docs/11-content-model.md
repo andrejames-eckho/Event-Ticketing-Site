@@ -1,6 +1,6 @@
 # Content Model (CMS schemas)
 
-**Status:** DRAFT v0.1
+**Status:** DRAFT v0.2 (2026-12-12: ticketing fields made platform-neutral for the move off Ticketmelon)
 
 Everything the client edits lives here. Nothing event-specific is hard-coded.
 
@@ -30,29 +30,51 @@ SiteSettings (singleton)
 |-------|------|-------|
 | title | string | "[Event] 2027" |
 | slug | slug | `/[event]/2027` |
-| status | enum | announced · on_sale · sold_out · past |
+| saleState | enum | announce · presale · onsale · final · soldout · past. Drives hero copy, CTAs, ticket cards, sticky bar (docs/08 §6). Matches `edition.saleState` in the design build |
 | startDate, endDate | datetime (Asia/Manila) | |
-| venue | object | name, address, lat/lng, mapEmbed, transportNotes |
+| days | array<object> | key, label, short, gates (time) |
+| venue | object | name, city, address, capacity, lat/lng, mapEmbed, transportNotes |
 | heroMedia | video/image | poster image fallback required |
-| ticketmelonEventUrl | url | main event page |
+| ticketing | object | **platform-neutral.** `eventId` (platform's id for this edition's event) and `eventUrl` (its public page). Which platform and how checkout works is code, not content: see *Ticketing boundary* below |
 | onSaleAt | datetime | for countdown |
+| phaseNote, phaseEnds | string, datetime | "Phase 1 on sale", end of current phase |
 | lineupRevealAt | datetime? (Asia/Manila) | lineup embargo. Before it: no links to `/lineup`, curtain on the homepage lineup slot, schedule shows "coming soon". Empty = public. Needs a rebuild at that time (docs/10) |
-| feeDisclosure | text | |
+| feeDisclosure | text | wording comes from the platform's fee schedule (brief 6.2) |
+| paymentMethods | list<string> | shown in the Bag and on /tickets (brief 6.1) |
+| ageLimit | string | "18+" |
 | pastVideos | array<pastVideo>, **min 3, max 10** | homepage video section; order = display order, first = featured |
 | gallery | images | for past editions |
 | seo | object | title, description, ogImage |
 
 ## TicketTier
-| Field | Type | Notes |
-|-------|------|-------|
-| name | string | GA, VIP, Barkada 4-pack |
-| pricePhp | number | display price |
-| phase | string | Early Bird / Phase 1… |
-| includes | list<string> | perks |
-| status | enum | coming_soon · on_sale · low_stock · sold_out |
-| ticketmelonUrl | url | tier deep link (fallback to edition URL) |
-| promoCode | string? | if URL-applied codes supported |
-| order, highlight | number, bool | "Most popular" badge |
+Ordered list on the Edition. **Source** says who owns each field: *CMS* = always edited by the client; *CMS → platform* = typed in by hand now, and taken over by the platform's read API or webhooks if it has them (brief 2.1, 3.1). The site never mixes the two for one field: when the platform takes a field over, it is hidden in Studio.
+
+| Field | Type | Source | Notes |
+|-------|------|--------|-------|
+| key | slug | CMS | stable id for the site's cart (localStorage) and analytics. Never changes once on sale |
+| group | enum | CMS | weekend · day · group · addon (filter tabs on /tickets) |
+| name | string | CMS | GA, VIP, Barkada 4-pack |
+| includes | list<string> | CMS | perks |
+| highlight | bool | CMS | "Most popular" badge |
+| releaseNote | string? | CMS | shown while `coming_soon`: "Day passes drop [date]" |
+| order | number | CMS | array order in Studio |
+| ticketId | string | CMS | the platform's ticket type id (brief 2.3). Placeholder until the test event exists; the adapter rejects invalid ids so a wrong id can't redirect |
+| pricePhp | number | CMS → platform | display price |
+| phase | string | CMS → platform | Early Bird / Phase 1… (brief 2.4: separate ticket types or one changing price decides how this maps) |
+| ladder | array<{label, pricePhp, state}> | CMS | price-phase ladder on the card; state = done · current · next. Stays editorial even with an API: future phase prices are marketing, not stock data |
+| status | enum | CMS → platform | coming_soon · on_sale · low_stock · sold_out |
+| maxQty | number | CMS → platform | max per order |
+
+Removed from v0.1: `ticketmelonUrl` (tier links are built by the adapter from `ticketId` + `Edition.ticketing.eventUrl`), `promoCode` (promo codes are typed by the buyer in the Bag).
+
+### Ticketing boundary
+What lives where, so a platform switch never touches content:
+
+| Lives in | What |
+|----------|------|
+| CMS | event + ticket ids, display copy, prices/status until an API replaces them |
+| Code: `site/src/lib/ticketing/<provider>.js` | checkout URL or API call, id format, source-tag params, platform name in copy |
+| Env vars | `PUBLIC_TICKETING_PROVIDER`, `PUBLIC_TICKETING_MODE` (cart · link), `PUBLIC_TICKETING_STATUS` (pending · test · live). API keys, if option 1, as server-only vars |
 
 ## Artist / Performance / Stage
 - **Artist:** name, slug, photo, bio, country, spotifyId, youtubeUrl, socials.
@@ -100,4 +122,4 @@ title, body, publishAt, coverImage, link.
 name, logo, url, tier (presenting/major/supporting).
 
 ## SiteSettings
-navigation, footer, socials, GA4 ID, GTM ID, Meta Pixel ID, TikTok Pixel ID, ESP list ID, privacy policy, default OG image.
+support email (FAQ "still stuck"), navigation, footer, socials, GA4 ID, GTM ID, Meta Pixel ID, TikTok Pixel ID, ESP list ID, privacy policy, default OG image.

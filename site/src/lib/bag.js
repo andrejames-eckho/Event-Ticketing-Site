@@ -1,10 +1,11 @@
-// On-site Bag → Ticketmelon handoff (docs/09 §2, rules 1–7).
-// status 'pending' (no Ticketmelon event yet): checkout opens a preview dialog instead of redirecting.
-import { buildCheckoutUrl, buildDeepLinkUrl, isValidTicketTypeId, trackingParams } from './ticketmelon.js';
+// On-site Bag → ticketing platform handoff (docs/09 §2, rules 1–7). Platform-specific URL/API work lives in
+// the provider adapter (src/lib/ticketing/); this file only knows the adapter interface.
+// status 'pending' (no event/IDs yet): checkout opens a preview dialog instead of redirecting.
+import { getProvider, UTM_FIELDS } from './ticketing/index.js';
 
+// Storage keys keep their old names so carts saved by the Ticketmelon build survive the switch.
 const CART_KEY = 'tm-bag-v1';
 const UTM_KEY = 'tm-utm-v1';
-const UTM_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 
 const php = (n) => `₱${n.toLocaleString('en-PH')}`;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -39,15 +40,8 @@ function track(event, ecommerce) {
   window.dataLayer.push({ event, ecommerce });
 }
 
-// Shape of the URL we *would* send, for the pending-state preview (placeholder ids fail validation on purpose).
-function previewUrl(eventUrl, order, promo, utm) {
-  const url = new URL(eventUrl);
-  url.searchParams.set('fast_checkout', JSON.stringify({ order: { promo: {}, nopromo: order }, promocode: promo.trim() }));
-  for (const [k, v] of Object.entries(trackingParams(utm))) url.searchParams.set(k, v);
-  return url.toString();
-}
-
-export function initBag({ eventUrl, status, mode, tiers }) {
+export function initBag({ provider: providerKey, eventUrl, status, mode, tiers }) {
+  const provider = getProvider(providerKey);
   const byKey = Object.fromEntries(tiers.map((t) => [t.key, t]));
   const utm = captureUtm();
   const buyable = (t) => t && (t.status === 'on_sale' || t.status === 'low_stock');
@@ -80,7 +74,7 @@ export function initBag({ eventUrl, status, mode, tiers }) {
   const value = () => Object.entries(cart).reduce((sum, [k, q]) => sum + byKey[k].pricePhp * q, 0);
   const items = () =>
     Object.entries(cart).map(([key, qty]) => ({
-      item_id: byKey[key].ticketTypeId,
+      item_id: byKey[key].ticketId,
       item_name: byKey[key].name,
       price: byKey[key].pricePhp,
       quantity: qty,
@@ -147,7 +141,7 @@ export function initBag({ eventUrl, status, mode, tiers }) {
     if (next === before) return;
     if (next === 0) delete cart[key];
     else cart[key] = next;
-    const line = { item_id: t.ticketTypeId, item_name: t.name, price: t.pricePhp, quantity: Math.abs(next - before) };
+    const line = { item_id: t.ticketId, item_name: t.name, price: t.pricePhp, quantity: Math.abs(next - before) };
     track(next > before ? 'add_to_cart' : 'remove_from_cart', ecommerce([line]));
     render();
   }
@@ -171,32 +165,48 @@ export function initBag({ eventUrl, status, mode, tiers }) {
   }
 
   // Rule 1: tell the buyer before leaving; same-tab redirect.
-  function showHandoff(url, pending) {
-    el.handoffTitle.textContent = pending ? 'Checkout preview' : 'Heading to Ticketmelon';
-    el.handoffDesc.textContent = pending
-      ? `${count() || 1} ticket(s) ready. In the live site you continue to Ticketmelon to pay.`
-      : 'Your tickets are already in the cart there. Log in or sign up on Ticketmelon to pay.';
-    el.handoffPending.hidden = !pending;
+  // kind: 'go' (real redirect), 'preview' (pending build) or 'error' (checkout could not be created).
+  function showHandoff(url, kind) {
+    const copy = {
+      go: [`Heading to ${provider.name}`, `Your tickets are already in the cart there. Pay on ${provider.name} to finish.`],
+      preview: ['Checkout preview', `${count() || 1} ticket(s) ready. In the live site you continue to ${provider.name} to pay.`],
+      error: ['Checkout unavailable', 'We couldn’t start checkout. Your bag is saved, so please try again in a moment.'],
+    }[kind];
+    [el.handoffTitle.textContent, el.handoffDesc.textContent] = copy;
+    el.handoffPending.hidden = kind !== 'preview';
     el.handoffUrl.textContent = url;
-    el.handoffGo.hidden = pending;
-    el.handoffGo.href = pending ? '#' : url;
+    el.handoffGo.hidden = kind !== 'go';
+    el.handoffGo.href = kind === 'go' ? url : '#';
     el.handoff.hidden = el.handoffScrim.hidden = false;
-    (pending ? $('[data-handoff-cancel]') : el.handoffGo).focus();
+    (kind === 'go' ? el.handoffGo : $('[data-handoff-cancel]')).focus();
   }
 
-  function checkout() {
-    const order = Object.fromEntries(Object.entries(cart).map(([k, q]) => [byKey[k].ticketTypeId, q]));
-    const ready = status !== 'pending' && Object.keys(order).every(isValidTicketTypeId);
+  let busy = false;
+  async function checkout() {
+    if (busy) return;
+    const items = Object.fromEntries(Object.entries(cart).map(([k, q]) => [byKey[k].ticketId, q]));
+    const opts = { eventUrl, items, promoCode: el.promo.value, utm };
+    const ready = status !== 'pending' && Object.keys(items).every(provider.isValidTicketId);
     track('begin_checkout', ecommerce());
-    if (!ready) return showHandoff(previewUrl(eventUrl, order, el.promo.value, utm), true);
-    showHandoff(buildCheckoutUrl({ eventUrl, items: order, promoCode: el.promo.value, utm }), false);
+    if (!ready) return showHandoff(provider.previewUrl(opts), 'preview');
+    // Adapters may call an API here (brief option 1), so disable the button while it runs.
+    busy = el.checkout.disabled = true;
+    try {
+      showHandoff(await provider.checkout(opts), 'go');
+    } catch (err) {
+      console.error('[checkout]', err);
+      showHandoff(String(err?.message || err), 'error');
+    } finally {
+      busy = false;
+      render();
+    }
   }
 
-  function deepLink(key) {
+  function tierLink(key) {
     const tier = byKey[key];
-    track('begin_checkout', ecommerce([{ item_id: tier.ticketTypeId, item_name: tier.name, price: tier.pricePhp, quantity: 1 }]));
-    const ready = status !== 'pending' && isValidTicketTypeId(tier.ticketTypeId);
-    showHandoff(buildDeepLinkUrl({ eventUrl, ticketTypeId: tier.ticketTypeId, utm }), !ready);
+    track('begin_checkout', ecommerce([{ item_id: tier.ticketId, item_name: tier.name, price: tier.pricePhp, quantity: 1 }]));
+    const ready = status !== 'pending' && provider.isValidTicketId(tier.ticketId);
+    showHandoff(provider.tierLink({ eventUrl, ticketId: tier.ticketId, utm }), ready ? 'go' : 'preview');
   }
 
   document.addEventListener('click', (e) => {
@@ -204,7 +214,7 @@ export function initBag({ eventUrl, status, mode, tiers }) {
     if (!t) return;
     if (t.dataset.qtyPlus) setQty(t.dataset.qtyPlus, (cart[t.dataset.qtyPlus] || 0) + 1);
     else if (t.dataset.qtyMinus) setQty(t.dataset.qtyMinus, (cart[t.dataset.qtyMinus] || 0) - 1);
-    else if (t.dataset.deepLink !== undefined) deepLink(t.dataset.deepLink);
+    else if (t.dataset.tierLink !== undefined) tierLink(t.dataset.tierLink);
     else if (t.hasAttribute('data-bag-open')) openBag();
     else if (t.hasAttribute('data-bag-close')) closeBag();
     else if (t.hasAttribute('data-bag-checkout')) checkout();
@@ -223,6 +233,6 @@ export function initBag({ eventUrl, status, mode, tiers }) {
   });
   document.addEventListener('sale:change', render);
 
-  if (mode === 'deep_link') $$('[data-bag-open]').forEach((b) => (b.hidden = true));
+  if (mode === 'link') $$('[data-bag-open]').forEach((b) => (b.hidden = true));
   render();
 }

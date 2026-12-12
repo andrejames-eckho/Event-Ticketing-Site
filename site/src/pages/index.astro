@@ -8,7 +8,7 @@ import Pending from '../components/Pending.astro';
 import VideoCard from '../components/VideoCard.astro';
 import LineupCurtain from '../components/LineupCurtain.astro';
 import { resolveVideos } from '../lib/youtube.js';
-import { event, edition, saleStates, tiers, artists, experiences, stats, travel, faqs, ticketmelon, pastVideos, lineupRevealed, lineupRevealLabel } from '../data/event.js';
+import { event, edition, saleStates, tiers, artists, experiences, stats, travel, faqs, ticketing, partner, pastVideos, lineupRevealed, lineupRevealLabel } from '../data/event.js';
 
 const sale = saleStates[edition.saleState];
 const headliners = artists.filter((a) => a.billing === 'headliner');
@@ -100,11 +100,11 @@ const strip = [edition.dateLabel, `${edition.venue.name} · ${edition.venue.city
         <a class="more" href="/tickets">All tickets + day passes <span aria-hidden="true">→</span></a>
       </div>
       <div class="tiers" data-tier-grid>
-        {featuredTiers.map((tier) => <TierCard tier={tier} mode={ticketmelon.mode} />)}
+        {featuredTiers.map((tier) => <TierCard tier={tier} mode={ticketing.mode} />)}
       </div>
       <div class="ticket-foot small muted">
         <p>{edition.feeDisclosure}</p>
-        <p>Checkout by <strong>Ticketmelon</strong> · {ticketmelon.paymentMethods.join(' · ')}</p>
+        <p>Checkout by <strong>{partner.name}</strong> · {ticketing.paymentMethods.join(' · ')}</p>
       </div>
     </div>
   </section>

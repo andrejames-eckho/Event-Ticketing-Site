@@ -1,8 +1,10 @@
-// Builds Ticketmelon handoff URLs. See docs/09-ticketmelon-integration.md §2.
+// Ticketmelon adapter (integration option 2: pre-filled checkout link). See docs/09-ticketmelon-integration.md §2.
+// Kept as the worked example of a link-based adapter after the move to the new platform.
 //
-// Mode A (fast_checkout): pre-filled order, buyer lands on Ticketmelon ready to pay.
-// Mode B (deep link): event page, optionally with ticket_type_id + quantity pre-selected.
+// Cart mode (fast_checkout): pre-filled order, buyer lands on Ticketmelon ready to pay.
+// Link mode (deep link): event page, optionally with ticket_type_id + quantity pre-selected.
 // Both params are undocumented by Ticketmelon; keep this file the only place that knows their shape.
+import { utmParams, withParams } from './params.js';
 
 const TICKET_TYPE_ID = /^[0-9a-f]{32}$/;
 
@@ -30,20 +32,11 @@ export function trackingParams(utm = {}) {
   const params = {};
   if (utm.utm_source) params.aff1 = utm.utm_source;
   if (utm.utm_campaign) params.aff2 = utm.utm_campaign;
-  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
-    if (utm[key]) params[key] = utm[key];
-  }
-  return params;
-}
-
-function withParams(eventUrl, params) {
-  const url = new URL(eventUrl);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  return url.toString();
+  return { ...params, ...utmParams(utm) };
 }
 
 /**
- * Mode A URL.
+ * Cart-mode URL.
  * @param {{eventUrl: string, items: Record<string, number>, promoCode?: string, utm?: object}} opts
  */
 export function buildCheckoutUrl({ eventUrl, items, promoCode = '', utm = {} }) {
@@ -54,7 +47,7 @@ export function buildCheckoutUrl({ eventUrl, items, promoCode = '', utm = {} }) 
 }
 
 /**
- * Mode B URL. Falls back to the plain event page when no valid ticket_type_id is known.
+ * Link-mode URL. Falls back to the plain event page when no valid ticket_type_id is known.
  * @param {{eventUrl: string, ticketTypeId?: string, quantity?: number, promoCode?: string, utm?: object}} opts
  */
 export function buildDeepLinkUrl({ eventUrl, ticketTypeId, quantity = 1, promoCode = '', utm = {} }) {
@@ -66,3 +59,23 @@ export function buildDeepLinkUrl({ eventUrl, ticketTypeId, quantity = 1, promoCo
   if (promoCode.trim()) params.promo = promoCode.trim();
   return withParams(eventUrl, params);
 }
+
+export const ticketmelon = {
+  key: 'ticketmelon',
+  name: 'Ticketmelon',
+  domain: 'ticketmelon.com',
+  placeholderEventUrl: 'https://www.ticketmelon.com/REPLACE_ORGANIZER/REPLACE_EVENT',
+  modes: ['cart', 'link'],
+  isValidTicketId: isValidTicketTypeId,
+  async checkout(opts) {
+    return buildCheckoutUrl(opts);
+  },
+  tierLink({ ticketId, ...opts }) {
+    return buildDeepLinkUrl({ ...opts, ticketTypeId: ticketId });
+  },
+  // Same shape as buildCheckoutUrl, minus id validation (placeholder ids fail it on purpose).
+  previewUrl({ eventUrl, items, promoCode = '', utm = {} }) {
+    const params = { fast_checkout: JSON.stringify({ order: { promo: {}, nopromo: items }, promocode: promoCode.trim() }), ...trackingParams(utm) };
+    return withParams(eventUrl, params);
+  },
+};

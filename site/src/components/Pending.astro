@@ -1,7 +1,9 @@
 ---
-// Visible marker for anything waiting on the client (Q*) or Ticketmelon (T*). Hidden by the review toolbar toggle.
-const { ref = '', tm = false } = Astro.props;
+// Visible marker for anything waiting on the client (Q*, docs/07) or the ticketing platform (question numbers
+// from the developer meeting brief, Dec 2026). Hidden by the review toolbar toggle.
+const { ref = '', ticketing = false } = Astro.props;
+const source = ticketing ? 'developer meeting brief' : 'docs/07';
 ---
-<span class:list={['ph-tag', { tm }]} title={ref ? `Open question ${ref} (docs/07)` : undefined}>
-  {tm ? 'Ticketmelon' : 'Placeholder'}{ref && ` · ${ref}`}<slot />
+<span class:list={['ph-tag', { tm: ticketing }]} title={ref ? `Open question ${ref} (${source})` : undefined}>
+  {ticketing ? 'Ticketing' : 'Placeholder'}{ref && ` · ${ref}`}<slot />
 </span>
