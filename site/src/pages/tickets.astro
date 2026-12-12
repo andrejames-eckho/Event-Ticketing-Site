@@ -3,7 +3,7 @@
 import Base from '../layouts/Base.astro';
 import TierCard from '../components/TierCard.astro';
 import Pending from '../components/Pending.astro';
-import { edition, saleStates, tiers, ticketGroups, faqs, ticketing, partner } from '../data/event.js';
+import { edition, saleStates, tiers, ticketGroups, faqs, ticketing, partner } from '../data/content.js';
 
 const sale = saleStates[edition.saleState];
 const ticketFaqs = faqs.filter((f) => f.cat === 'tickets' || f.cat === 'refunds');

@@ -6,7 +6,7 @@ import Bag from '../components/Bag.astro';
 import StickyBar from '../components/StickyBar.astro';
 import ReviewToolbar from '../components/ReviewToolbar.astro';
 import Waitlist from '../components/Waitlist.astro';
-import { event, edition, saleStates, tiers, ticketing } from '../data/event.js';
+import { event, edition, saleStates, tiers, ticketing } from '../data/content.js';
 
 const { title, description = event.tagline, waitlist = true } = Astro.props;
 const fullTitle = title ? `${title} · ${event.name}` : `${event.name} · ${edition.dateLabel} · ${edition.venue.name}`;

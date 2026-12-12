@@ -132,15 +132,7 @@ site.legalPages.forEach((p, i) =>
     title: p.title,
     slug: slug(p.slug),
     order: (i + 1) * 10,
-    body: [
-      {
-        _type: 'block',
-        _key: key(),
-        style: 'normal',
-        markDefs: [],
-        children: [{ _type: 'span', _key: key(), marks: [], text: 'Placeholder. The client’s legal team supplies this text.' }],
-      },
-    ],
+    // No body: the site shows its placeholder (with the Data Privacy Act checklist) until legal supplies text.
   }),
 );
 

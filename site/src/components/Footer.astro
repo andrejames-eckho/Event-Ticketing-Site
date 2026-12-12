@@ -1,7 +1,7 @@
 ---
 import Logo from './Logo.astro';
 import Pending from './Pending.astro';
-import { nav, socials, legalPages, partners, edition, partner } from '../data/event.js';
+import { nav, socials, legalPages, partners, edition, partner, supportEmail } from '../data/content.js';
 ---
 <footer class="footer">
   <div class="wrap">
@@ -30,9 +30,11 @@ import { nav, socials, legalPages, partners, edition, partner } from '../data/ev
       </nav>
       <div>
         <p class="eyebrow">Follow <Pending ref="Q1" /></p>
-        <ul>{socials.map((s) => <li><a href={s.href}>{s.name}</a></li>)}</ul>
+        {socials.length
+          ? <ul>{socials.map((s) => <li><a href={s.href} rel="noopener">{s.name}</a></li>)}</ul>
+          : <p class="small muted ph-only">Add links in Site settings → Socials.</p>}
         <p class="eyebrow contact">Contact</p>
-        <p class="small"><a href="mailto:hello@example.com">hello@[domain]</a></p>
+        <p class="small">{supportEmail ? <a href={`mailto:${supportEmail}`}>{supportEmail}</a> : <a href="mailto:hello@example.com">hello@[domain]</a>}</p>
       </div>
     </div>
 

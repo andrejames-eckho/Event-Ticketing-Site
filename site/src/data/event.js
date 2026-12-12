@@ -1,10 +1,12 @@
-// All event content for the design build. Field names follow docs/11-content-model.md so this maps 1:1 to Sanity.
+// Local content: the design build's placeholder content, and the fallback when no Sanity project is configured.
+// Pages import from ./content.js, never from here. Field names follow docs/11-content-model.md; the Studio was
+// seeded from this file (studio/scripts/seed-from-site.js).
 // Status of every value:
 //   CONFIRMED-PH  owner gave a working placeholder (2026-10-21): name, dates, venue
 //   PLACEHOLDER   waiting on client (docs/07 Q1–Q10). Client writes all copy (Q5) and supplies brand assets (Q4).
 //   PENDING-TKT   waiting on the ticketing platform (developer meeting brief, Dec 2026; question numbers in [ ])
 import { isLineupRevealed, formatReveal } from '../lib/lineup.js';
-import { getProvider } from '../lib/ticketing/index.js';
+import { ticketingConfig, applyTicketIds, fromPriceOf, makeSaleStates, makeNav, slugify } from './derive.js';
 
 // ── Ticketing ──────────────────────────────────────────────────────────────────
 // Platform-neutral. The provider adapter (src/lib/ticketing/) owns everything platform-specific.
@@ -13,19 +15,10 @@ import { getProvider } from '../lib/ticketing/index.js';
 //           'test'    = pointed at a test event, real redirect. 'live' = production event.
 // mode:     'cart' = on-site Bag (brief options 1 + 2), 'link' = one button per tier (option 4).
 const env = import.meta.env ?? {}; // {} when imported outside Astro (studio/scripts/seed-from-site.js)
-const provider = getProvider(env.PUBLIC_TICKETING_PROVIDER || 'tbd');
 
-export const ticketing = {
-  provider: provider.key,
-  status: env.PUBLIC_TICKETING_STATUS || (env.PUBLIC_TICKETING_EVENT_URL ? 'test' : 'pending'),
-  eventUrl: env.PUBLIC_TICKETING_EVENT_URL || provider.placeholderEventUrl, // PENDING-TKT [5.1]
-  mode: env.PUBLIC_TICKETING_MODE || 'cart', // PENDING-TKT [1.1, 1.2]
-  availabilityFeed: false, // PENDING-TKT [2.1]: live stock per ticket type. Until then status is manual (CMS).
+export const { ticketing, partner } = ticketingConfig(env, {
   paymentMethods: ['Visa / Mastercard', 'GCash', 'Maya', 'GrabPay', 'ShopeePay'], // PENDING-TKT [6.1]
-};
-
-// Shown in copy: "Pay on {partner.name}", "Secure payment on {partner.domain}".
-export const partner = { name: provider.name, domain: provider.domain };
+});
 
 // ── Event + edition ────────────────────────────────────────────────────────────
 export const event = {
@@ -69,25 +62,11 @@ export const edition = {
 export const lineupRevealed = isLineupRevealed(edition.lineupRevealAt);
 export const lineupRevealLabel = formatReveal(edition.lineupRevealAt);
 
-// CTA + status copy per sale state (docs/08 §6). PLACEHOLDER copy (Q5).
-export const saleStates = {
-  announce: { label: 'Announced', cta: 'Get notified', ctaHref: '#waitlist', status: 'Tickets on sale soon', sticky: 'Get notified' },
-  presale: { label: 'Presale', cta: 'Unlock presale', ctaHref: '/tickets', status: 'Presale live · code required', sticky: 'Presale live' },
-  onsale: { label: 'On sale', cta: 'Get tickets', ctaHref: '/tickets', status: `${edition.phaseNote} · ends ${edition.phaseEnds}`, sticky: 'Get tickets' },
-  final: { label: 'Final release', cta: 'Last chance', ctaHref: '/tickets', status: 'Final release · few left', sticky: 'Last tickets' },
-  soldout: { label: 'Sold out', cta: 'Join waitlist', ctaHref: '#waitlist', status: 'Sold out · join the waitlist for returns', sticky: 'Join waitlist' },
-  past: { label: 'Past', cta: 'Watch recap', ctaHref: '#recap', status: 'Thank you, Iloilo. See you next year.', sticky: 'Notify me for 2028' },
-};
+export const saleStates = makeSaleStates(edition);
 
 // ── Tickets ───────────────────────────────────────────────────────────────────
 // PLACEHOLDER tiers + prices (Q3). ticketId is the platform's ticket type id (PENDING-TKT [2.3]).
 // Override at run time: PUBLIC_TICKETING_TICKET_IDS="weekend=<id>,vip=<id>,...".
-const idOverrides = Object.fromEntries(
-  (env.PUBLIC_TICKETING_TICKET_IDS || '')
-    .split(',')
-    .filter(Boolean)
-    .map((pair) => pair.split('=').map((s) => s.trim())),
-);
 
 export const ticketGroups = [
   { key: 'weekend', label: '2-Day' },
@@ -96,7 +75,7 @@ export const ticketGroups = [
   { key: 'addon', label: 'Add-ons' },
 ];
 
-export const tiers = [
+export const tiers = applyTicketIds([
   {
     key: 'weekend',
     group: 'weekend',
@@ -171,9 +150,9 @@ export const tiers = [
     status: 'on_sale',
     maxQty: 6,
   },
-].map((tier) => ({ ...tier, ticketId: idOverrides[tier.key] || `REPLACE_${tier.key.toUpperCase()}` }));
+], env);
 
-export const fromPrice = Math.min(...tiers.filter((t) => t.group !== 'addon').map((t) => t.pricePhp));
+export const fromPrice = fromPriceOf(tiers);
 
 // ── Lineup ────────────────────────────────────────────────────────────────────
 // PLACEHOLDER lineup (Q1). Names are deliberately fake and labelled; lengths vary to stress-test the type.
@@ -202,7 +181,7 @@ export const artists = [
   { name: 'Twelve', billing: 'support', day: 'sun', start: '23:00', end: '00:30', origin: 'INT', closing: true },
 ].map((a) => ({
   ...a,
-  slug: a.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+  slug: slugify(a.name),
   genre: 'Genre / style',
   bio,
 }));
@@ -312,10 +291,7 @@ export const legalPages = [
   { slug: 'code-of-conduct', title: 'Code of conduct' },
 ];
 
-export const nav = [
-  { href: '/lineup', label: 'Lineup' },
-  { href: '/tickets', label: 'Tickets' },
-  { href: '/schedule', label: 'Schedule' },
-  { href: '/info', label: 'Info' },
-  { href: '/faq', label: 'FAQ' },
-].filter((item) => lineupRevealed || item.href !== '/lineup'); // embargo: header, mobile menu and footer drop the link
+export const nav = makeNav(lineupRevealed);
+
+// Site settings. null = not set yet; pages show a placeholder.
+export const supportEmail = null; // PLACEHOLDER (client)

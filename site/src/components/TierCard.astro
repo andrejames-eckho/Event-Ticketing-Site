@@ -1,7 +1,7 @@
 ---
 // Tier card: status chip, price, phase ladder (docs/04 pattern 3), perks, and the buy control.
 // Buy control depends on ticketing mode: stepper → Bag ('cart') or one button → platform page ('link').
-import { partner } from '../data/event.js';
+import { partner } from '../data/content.js';
 const { tier, mode } = Astro.props;
 const php = (n) => `₱${n.toLocaleString('en-PH')}`;
 const chip = {

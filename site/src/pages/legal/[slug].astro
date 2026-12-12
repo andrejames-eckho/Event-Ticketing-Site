@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Pending from '../../components/Pending.astro';
-import { legalPages, partner } from '../../data/event.js';
+import { legalPages, partner } from '../../data/content.js';
 
 export function getStaticPaths() {
   return legalPages.map((page) => ({ params: { slug: page.slug }, props: { page } }));
@@ -12,7 +12,12 @@ const { page } = Astro.props;
   <article class="wrap-narrow legal">
     <p class="eyebrow">Legal <Pending ref="client legal" /></p>
     <h1 class="display">{page.title}</h1>
-    <p class="muted">Last updated [date]</p>
+    <p class="muted">Last updated {page.updatedAt ? new Date(page.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '[date]'}</p>
+    {page.body?.length ? (
+    <div class="body">
+      {page.body.map((b) => (b.style === 'h2' ? <h2>{b.text}</h2> : b.style === 'h3' ? <h3>{b.text}</h3> : <p>{b.text}</p>))}
+    </div>
+    ) : (
     <div class="body">
       <p>Placeholder. The client’s legal team supplies this text. {page.slug === 'privacy' && `It must cover the Data Privacy Act of 2012: what we collect on this site (waitlist emails, analytics cookies), why, how long we keep it, and how to ask for deletion. Ticket buyer data is handled by ${partner.name} under its own privacy policy.`}</p>
       <h2>Section heading</h2>
@@ -20,6 +25,7 @@ const { page } = Astro.props;
       <h2>Section heading</h2>
       <p>Body copy for this section.</p>
     </div>
+    )}
   </article>
 </Base>
 

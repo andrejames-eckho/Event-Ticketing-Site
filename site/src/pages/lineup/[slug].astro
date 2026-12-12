@@ -4,7 +4,7 @@ import Ph from '../../components/Ph.astro';
 import Pending from '../../components/Pending.astro';
 import ArtistCard from '../../components/ArtistCard.astro';
 import EmbargoNote from '../../components/EmbargoNote.astro';
-import { edition, artists, stage, saleStates } from '../../data/event.js';
+import { edition, artists, stage, saleStates } from '../../data/content.js';
 
 export function getStaticPaths() {
   return artists.map((artist) => ({ params: { slug: artist.slug }, props: { artist } }));

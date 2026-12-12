@@ -8,7 +8,7 @@ import Pending from '../components/Pending.astro';
 import VideoCard from '../components/VideoCard.astro';
 import LineupCurtain from '../components/LineupCurtain.astro';
 import { resolveVideos } from '../lib/youtube.js';
-import { event, edition, saleStates, tiers, artists, experiences, stats, travel, faqs, ticketing, partner, pastVideos, lineupRevealed, lineupRevealLabel } from '../data/event.js';
+import { event, edition, saleStates, tiers, artists, experiences, stats, travel, faqs, ticketing, partner, pastVideos, lineupRevealed, lineupRevealLabel } from '../data/content.js';
 
 const sale = saleStates[edition.saleState];
 const headliners = artists.filter((a) => a.billing === 'headliner');
@@ -121,7 +121,9 @@ const strip = [edition.dateLabel, `${edition.venue.name} · ${edition.venue.city
       <div class="exp">
         {experiences.map((x, i) => (
           <article class:list={['exp-card', { wide: i === 0 }]}>
-            <Ph desc={x.photo} ratio={i === 0 ? '16 / 10' : '4 / 5'} />
+            {x.photoUrl
+              ? <img class="exp-photo" src={`${x.photoUrl}?w=${i === 0 ? 1400 : 800}&auto=format&fit=max`} alt={x.photoAlt || ''} loading="lazy" decoding="async" style={`aspect-ratio: ${i === 0 ? '16 / 10' : '4 / 5'}`} />
+              : <Ph desc={x.photo} ratio={i === 0 ? '16 / 10' : '4 / 5'} />}
             <h3 class="display">{x.title}</h3>
             <p class="muted">{x.text}</p>
           </article>
@@ -288,7 +290,8 @@ const strip = [edition.dateLabel, `${edition.venue.name} · ${edition.venue.city
   .exp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
   .exp-card { display: grid; gap: 10px; align-content: start; }
   .exp-card.wide { grid-column: 1 / -1; grid-template-columns: 1.6fr 1fr; align-items: end; column-gap: 32px; }
-  .exp-card.wide :global(.ph) { grid-row: span 2; }
+  .exp-photo { width: 100%; height: auto; object-fit: cover; border-radius: var(--radius); }
+  .exp-card.wide :global(.ph), .exp-card.wide .exp-photo { grid-row: span 2; }
   .exp-card h3 { font-size: clamp(24px, 3vw, 34px); margin-top: 6px; }
   .exp-card.wide h3 { font-size: calc(clamp(32px, 5vw, 56px) * var(--display-fit)); }
   @media (max-width: 860px) {

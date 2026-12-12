@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { nav, edition, saleStates } from '../data/event.js';
+import { nav, edition, saleStates } from '../data/content.js';
 const current = Astro.url.pathname.replace(/\/$/, '') || '/';
 const sale = saleStates[edition.saleState];
 ---

@@ -2,7 +2,7 @@
 // One stage = one running order per night (no stage columns, no clashes).
 import Base from '../layouts/Base.astro';
 import Pending from '../components/Pending.astro';
-import { edition, artists, stage, scheduleReleased, lineupRevealed, lineupRevealLabel } from '../data/event.js';
+import { edition, artists, stage, scheduleReleased, lineupRevealed, lineupRevealLabel } from '../data/content.js';
 
 // '3:00 PM' -> '15:00' so the gates marker matches the 24h set times
 const to24 = (t) => {

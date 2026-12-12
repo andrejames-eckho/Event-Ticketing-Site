@@ -4,8 +4,9 @@ Full multi-page design build of the festival site (look and feel, UI/UX) with ev
 
 ```bash
 npm install
+cp .env.example .env   # set SANITY_PROJECT_ID to read content from Sanity
 npm run dev      # http://localhost:4321, plus a Network URL for phones/other devices on the same Wi-Fi
-npm test         # URL builder unit tests
+npm test         # unit tests (ticketing adapters, Sanity mapper, lineup, videos)
 npm run build
 ```
 
@@ -23,7 +24,11 @@ npm run build
 
 ## Content and placeholders
 
-- **All content lives in [src/data/event.js](src/data/event.js)**, with field names from [docs/11](../docs/11-content-model.md) so it moves to Sanity 1:1. Comments mark each value `CONFIRMED-PH` (owner's working placeholder), `PLACEHOLDER` (client, Q*) or `PENDING-TKT` (ticketing platform, question numbers from the developer meeting brief).
+- **Pages read content from [src/data/content.js](src/data/content.js)** only. It has two sources with the same shape:
+  - **Sanity** (when `SANITY_PROJECT_ID` is set): published content, fetched once per build by [lib/sanity.js](src/lib/sanity.js) (one GROQ query, plain `fetch`, no token: the dataset is public-read). A failed query fails the build, so placeholder content never goes live by accident. In `npm run dev`, restart the server to see Studio changes.
+  - **Local** ([src/data/event.js](src/data/event.js)) when it isn't set: the placeholder content the Studio was seeded from. Used by tests and offline work.
+  - Values computed from content (sale-state copy, nav, "from" price, ticketing config, ticket id overrides) live in [src/data/derive.js](src/data/derive.js) and are shared by both.
+- In event.js, comments mark each value `CONFIRMED-PH` (owner's working placeholder), `PLACEHOLDER` (client, Q*) or `PENDING-TKT` (ticketing platform, question numbers from the developer meeting brief).
 - **Lineup embargo:** `edition.lineupRevealAt` hides the lineup until that time: no `/lineup` links anywhere, a draggable curtain over the homepage lineup slot ([LineupCurtain.astro](src/components/LineupCurtain.astro), physics in [lib/curtain.js](src/lib/curtain.js), WebGL rendering in [lib/curtain-gl.js](src/lib/curtain-gl.js)), schedule in its "coming soon" state. `/lineup` pages still build with a "hidden until" note. Decided at build time. Try it: `PUBLIC_LINEUP_REVEAL_AT= npm run dev` (empty = revealed) or set any ISO date. See [ADR 0004](../docs/adr/0004-lineup-embargo-and-curtain.md).
 - Placeholder copy and assets are flagged on the page with dashed tags (yellow = client, teal = ticketing platform, with the brief's question number) and striped photo/video/map blocks that describe the shot needed. The client writes the final copy and supplies the brand assets.
 - **Past-event videos** (homepage recap): paste YouTube links into `pastVideos` in [src/data/event.js](src/data/event.js) (3 to 10, first = featured). Empty `youtubeUrl` shows a placeholder slot; dead or private links are dropped at build. Sanity version of the same rule: [../studio/schemaTypes/pastVideo.js](../studio/schemaTypes/pastVideo.js).

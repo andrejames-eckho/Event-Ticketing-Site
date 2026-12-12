@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import ArtistCard from '../../components/ArtistCard.astro';
 import Pending from '../../components/Pending.astro';
 import EmbargoNote from '../../components/EmbargoNote.astro';
-import { edition, artists } from '../../data/event.js';
+import { edition, artists } from '../../data/content.js';
 
 const order = { headliner: 0, sub: 1, support: 2 };
 const sorted = [...artists].sort((a, b) => order[a.billing] - order[b.billing]);

@@ -8,7 +8,7 @@
 // anything in this HTML is public (view-source), and under this much blur real and scrambled text look the same.
 // So it reads as "the lineup is right there" whether the client has filled it in yet or not (ADR 0004).
 import Pending from './Pending.astro';
-import { edition, artists, lineupRevealLabel } from '../data/event.js';
+import { edition, artists, lineupRevealLabel } from '../data/content.js';
 
 const [revealDay, revealTime] = lineupRevealLabel.split(' · ');
 const count = (b) => artists.filter((a) => a.billing === b).length;

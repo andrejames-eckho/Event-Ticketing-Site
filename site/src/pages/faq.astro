@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Pending from '../components/Pending.astro';
-import { edition, faqs, faqCategories, partner } from '../data/event.js';
+import { edition, faqs, faqCategories, partner, supportEmail } from '../data/content.js';
 ---
 <Base title="FAQ" description={`Questions about ${edition.title}.`}>
   <header class="wrap page-head">
@@ -19,7 +19,7 @@ import { edition, faqs, faqCategories, partner } from '../data/event.js';
         <nav aria-label="Topics" class="topics">
           {faqCategories.map((c) => <a href={`#faq-${c.key}`}>{c.label}</a>)}
         </nav>
-        <p class="small muted">Still stuck? Email <a href="mailto:hello@example.com">hello@[domain]</a>. For order or payment issues, contact {partner.name} support.</p>
+        <p class="small muted">Still stuck? Email {supportEmail ? <a href={`mailto:${supportEmail}`}>{supportEmail}</a> : <a href="mailto:hello@example.com">hello@[domain]</a>}. For order or payment issues, contact {partner.name} support.</p>
       </aside>
       <div>
         {faqCategories.map((c) => (
