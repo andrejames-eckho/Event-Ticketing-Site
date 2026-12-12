@@ -1,0 +1,19 @@
+{
+  "name": "chrome-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "deploy": "sanity deploy",
+    "validate": "sanity schema validate",
+    "seed": "node scripts/seed-from-site.js"
+  },
+  "dependencies": {
+    "@sanity/vision": "^6.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^6.28.2",
+    "styled-components": "^6.7.0"
+  }
+}

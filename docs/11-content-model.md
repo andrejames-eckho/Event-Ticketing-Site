@@ -4,6 +4,8 @@
 
 Everything the client edits lives here. Nothing event-specific is hard-coded.
 
+**Built** (2026-12-12): schemas in [studio/schemaTypes/](../studio/schemaTypes/) (Sanity v6). Seeded from the design build by `studio/scripts/seed-from-site.js`.
+
 ```
 Event 1──* Edition 1──* TicketTier
                     1──* Performance *──1 Artist
@@ -33,11 +35,16 @@ SiteSettings (singleton)
 | saleState | enum | announce · presale · onsale · final · soldout · past. Drives hero copy, CTAs, ticket cards, sticky bar (docs/08 §6). Matches `edition.saleState` in the design build |
 | startDate, endDate | datetime (Asia/Manila) | |
 | days | array<object> | key, label, short, gates (time) |
-| venue | object | name, city, address, capacity, lat/lng, mapEmbed, transportNotes |
+| venue | object | name, city, address, capacity, mapUrl |
+| travel, stays, rules | arrays / object | /info page: getting there, where to stay, allowed / not allowed |
+| experiences, stats | arrays | homepage experience cards (photo + photo brief), recap numbers (max 4) |
+| lineup | array<performance> | running order, embedded (see below) |
+| scheduleReleased | bool | off = "set times drop soon" |
+| dateLabel, dateLong, days | strings, array | dates as written; days {key, label, short, gates}. Performance.day must be one of the keys |
 | heroMedia | video/image | poster image fallback required |
 | ticketing | object | **platform-neutral.** `eventId` (platform's id for this edition's event) and `eventUrl` (its public page). Which platform and how checkout works is code, not content: see *Ticketing boundary* below |
 | onSaleAt | datetime | for countdown |
-| phaseNote, phaseEnds | string, datetime | "Phase 1 on sale", end of current phase |
+| phaseNote, phaseEnds | string, string | "Phase 1 on sale", end of current phase as written on the site |
 | lineupRevealAt | datetime? (Asia/Manila) | lineup embargo. Before it: no links to `/lineup`, curtain on the homepage lineup slot, schedule shows "coming soon". Empty = public. Needs a rebuild at that time (docs/10) |
 | feeDisclosure | text | wording comes from the platform's fee schedule (brief 6.2) |
 | paymentMethods | list<string> | shown in the Bag and on /tickets (brief 6.1) |
@@ -78,7 +85,7 @@ What lives where, so a platform switch never touches content:
 
 ## Artist / Performance / Stage
 - **Artist:** name, slug, photo, bio, country, spotifyId, youtubeUrl, socials.
-- **Performance:** artist ref, edition ref, stage ref, day, start/end time, billingTier (headliner/sub/support).
+- **Performance:** embedded in `Edition.lineup` (not its own document, so the client edits the running order in one place): artist ref, stage ref, day (Edition.days key), start/end (24h), billing (headliner/sub/support), closing.
 - **Stage:** name, color, order. Chrome: Dinagyang has one stage (D14); keep the type so future events can have more.
 
 ## pastVideo (object, inside Edition.pastVideos)
@@ -113,7 +120,7 @@ List rules (publish blocked otherwise): at least 3, at most 10, no duplicate vid
 | order | number | |
 
 ## FAQItem
-question, answer (rich text), category (tickets, entry, venue, accessibility, refunds), order.
+question, answer (plain text for now), category (tickets, entry, venue, refunds, access), top (show on homepage), order.
 
 ## Announcement
 title, body, publishAt, coverImage, link.
@@ -122,4 +129,7 @@ title, body, publishAt, coverImage, link.
 name, logo, url, tier (presenting/major/supporting).
 
 ## SiteSettings
-support email (FAQ "still stuck"), navigation, footer, socials, GA4 ID, GTM ID, Meta Pixel ID, TikTok Pixel ID, ESP list ID, privacy policy, default OG image.
+Singleton. event (ref: which event the site shows), support email (FAQ "still stuck"), socials, default OG image, tracking {GTM, GA4, Meta Pixel, TikTok Pixel, ESP list ID}. Navigation stays in code (it depends on the lineup embargo).
+
+## LegalPage
+title, slug (`/legal/<slug>`), updatedAt, body (rich text), order.

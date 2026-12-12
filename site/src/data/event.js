@@ -12,7 +12,7 @@ import { getProvider } from '../lib/ticketing/index.js';
 // status:   'pending' = no event/IDs yet, checkout shows a preview dialog instead of redirecting.
 //           'test'    = pointed at a test event, real redirect. 'live' = production event.
 // mode:     'cart' = on-site Bag (brief options 1 + 2), 'link' = one button per tier (option 4).
-const env = import.meta.env;
+const env = import.meta.env ?? {}; // {} when imported outside Astro (studio/scripts/seed-from-site.js)
 const provider = getProvider(env.PUBLIC_TICKETING_PROVIDER || 'tbd');
 
 export const ticketing = {
@@ -62,7 +62,7 @@ export const edition = {
   ageLimit: '18+', // PLACEHOLDER
   // Lineup embargo (docs/11). Client sets this in the CMS. Until then: no links to /lineup anywhere, curtain on
   // the homepage, schedule shows "coming soon". Empty = lineup public now. Override: PUBLIC_LINEUP_REVEAL_AT.
-  lineupRevealAt: import.meta.env.PUBLIC_LINEUP_REVEAL_AT ?? '2026-12-12T18:00:00+08:00', // PLACEHOLDER date (client)
+  lineupRevealAt: env.PUBLIC_LINEUP_REVEAL_AT ?? '2026-12-12T18:00:00+08:00', // PLACEHOLDER date (client)
 };
 
 // Build-time check: a rebuild must run at the reveal time (docs/10).
